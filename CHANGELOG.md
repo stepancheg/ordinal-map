@@ -1,5 +1,9 @@
 # Unreleased
 
+# 0.1.12 - 2026-11-13
+
+- `#[allow(clippy::all)]` on generated tuple `Ordinal` impls
+
 # 0.1.11 - 2026-08-02
 
 - `impl<T: Default> Default for AtomicOrdinal<T>`

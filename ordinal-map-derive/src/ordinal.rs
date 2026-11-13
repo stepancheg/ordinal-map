@@ -513,6 +513,7 @@ fn impl_ordinal_for_tuple_n(n: u32) -> syn::Result<syn::ItemImpl> {
     let check_overflow = check_overflow();
     let check_zero_size = check_zero_size();
     Ok(syn::parse_quote! {
+        #[allow(clippy::all)]
         impl< #( #params: ordinal_map::Ordinal, )* > ordinal_map::Ordinal for ( #( #params, )* ) {
             const ORDINAL_SIZE: usize = #ordinal_size;
 
