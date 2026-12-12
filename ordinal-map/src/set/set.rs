@@ -4,6 +4,8 @@ use std::fmt::Formatter;
 use std::marker::PhantomData;
 use std::slice;
 
+use crate::set::iter::Drain;
+use crate::set::iter::IntoIter;
 use crate::set::iter::Iter;
 use crate::set::set_mut::OrdinalSetMut;
 use crate::set::set_ref::OrdinalSetRef;
@@ -84,6 +86,17 @@ impl<T: Ordinal> OrdinalSet<T> {
     pub fn iter(&self) -> Iter<'_, T> {
         self.as_ref().iter()
     }
+
+    /// Clear the set, returning all elements as an iterator.
+    #[inline]
+    pub fn drain(&mut self) -> Drain<'_, T> {
+        let set = match (Self::IS_SMALL, &mut self.set) {
+            (true, SetImpl::Small(set)) => OrdinalSetMut::new(slice::from_mut(set)),
+            (false, SetImpl::Large(set)) => OrdinalSetMut::new(set),
+            _ => unreachable!(),
+        };
+        Drain::new(set)
+    }
 }
 
 impl<T: Ordinal> Default for OrdinalSet<T> {
@@ -92,12 +105,18 @@ impl<T: Ordinal> Default for OrdinalSet<T> {
     }
 }
 
+impl<T: Ordinal> Extend<T> for OrdinalSet<T> {
+    fn extend<I: IntoIterator<Item = T>>(&mut self, iter: I) {
+        for ordinal in iter {
+            self.insert(ordinal);
+        }
+    }
+}
+
 impl<T: Ordinal> FromIterator<T> for OrdinalSet<T> {
     fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
         let mut set = OrdinalSet::new();
-        for ordinal in iter {
-            set.insert(ordinal);
-        }
+        set.extend(iter);
         set
     }
 }
@@ -114,6 +133,26 @@ impl<T> Clone for OrdinalSet<T> {
 impl<T: Ordinal + Debug> Debug for OrdinalSet<T> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         Debug::fmt(&self.as_ref(), f)
+    }
+}
+
+impl<T: Ordinal> IntoIterator for OrdinalSet<T> {
+    type Item = T;
+    type IntoIter = IntoIter<T>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        IntoIter::new(self)
+    }
+}
+
+impl<'a, T: Ordinal> IntoIterator for &'a OrdinalSet<T> {
+    type Item = T;
+    type IntoIter = Iter<'a, T>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
     }
 }
 

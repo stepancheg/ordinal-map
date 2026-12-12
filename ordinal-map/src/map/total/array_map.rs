@@ -70,7 +70,16 @@ impl<K: Ordinal, V, const S: usize> OrdinalTotalArrayMap<K, V, S> {
     }
 
     /// Create a new map from an array of values in ordinal order of keys.
+    ///
+    /// Fails to compile if `S != K::ORDINAL_SIZE`:
+    ///
+    /// ```compile_fail
+    /// use ordinal_map::map::total::OrdinalTotalArrayMap;
+    ///
+    /// let _map: OrdinalTotalArrayMap<bool, u8, 3> = OrdinalTotalArrayMap::from_array([0, 1, 2]);
+    /// ```
     pub fn from_array(array: [V; S]) -> Self {
+        const { Self::ASSERT };
         OrdinalTotalArrayMap {
             map: array,
             _phantom: PhantomData,
@@ -222,6 +231,14 @@ impl<K: Ordinal + Debug, V: Debug, const S: usize> Debug for OrdinalTotalArrayMa
     }
 }
 
+impl<K: Ordinal, V, const S: usize> Extend<(K, V)> for OrdinalTotalArrayMap<K, V, S> {
+    fn extend<T: IntoIterator<Item = (K, V)>>(&mut self, iter: T) {
+        for (k, v) in iter {
+            self.insert(k, v);
+        }
+    }
+}
+
 impl<K: Ordinal, V, const S: usize> IntoIterator for OrdinalTotalArrayMap<K, V, S> {
     type Item = (K, V);
     type IntoIter = IntoIterArray<K, V, S>;
@@ -235,13 +252,41 @@ impl<'a, K: Ordinal, V, const S: usize> IntoIterator for &'a OrdinalTotalArrayMa
     type Item = (K, &'a V);
     type IntoIter = Iter<'a, K, V>;
 
+    #[inline]
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
     }
 }
 
+impl<'a, K: Ordinal, V, const S: usize> IntoIterator for &'a mut OrdinalTotalArrayMap<K, V, S> {
+    type Item = (K, &'a mut V);
+    type IntoIter = IterMut<'a, K, V>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::map::total::OrdinalTotalArrayMap;
+    use crate::tests::util::Example4;
+    use crate::Ordinal;
+
     #[test]
-    fn test() {}
+    fn test_extend() {
+        let mut map: OrdinalTotalArrayMap<Example4, usize, { Example4::ORDINAL_SIZE }> =
+            OrdinalTotalArrayMap::default();
+        map.extend([(Example4::B, 10), (Example4::D, 30), (Example4::B, 20)]);
+        assert_eq!(
+            vec![
+                (Example4::A, 0),
+                (Example4::B, 20),
+                (Example4::C, 0),
+                (Example4::D, 30),
+            ],
+            map.into_iter().collect::<Vec<_>>()
+        );
+    }
 }

@@ -1,15 +1,17 @@
 use std::fmt;
 use std::fmt::Debug;
 
-use crate::map::iter::IntoIterArray;
-use crate::map::iter::Iter;
-use crate::map::iter::IterMut;
-use crate::map::iter::ValuesMut;
 use crate::map::total::array_map::OrdinalTotalArrayMap;
 use crate::map::Drain;
 use crate::map::Entry;
+use crate::map::IntoIterArray;
+use crate::map::IntoKeysArray;
+use crate::map::IntoValuesArray;
+use crate::map::Iter;
+use crate::map::IterMut;
 use crate::map::Keys;
 use crate::map::Values;
+use crate::map::ValuesMut;
 use crate::Ordinal;
 
 /// Map backed by an array, allocated on the stack.
@@ -117,6 +119,12 @@ impl<K: Ordinal, V, const S: usize> OrdinalArrayMap<K, V, S> {
         Keys::new(self.iter())
     }
 
+    /// Creates a consuming iterator visiting all the keys in ordinal order.
+    #[inline]
+    pub fn into_keys(self) -> IntoKeysArray<K, V, S> {
+        IntoKeysArray::new(self.into_iter())
+    }
+
     /// Iterate over the values of the map.
     #[inline]
     pub fn values(&self) -> Values<'_, K, V> {
@@ -127,6 +135,12 @@ impl<K: Ordinal, V, const S: usize> OrdinalArrayMap<K, V, S> {
     #[inline]
     pub fn values_mut(&mut self) -> ValuesMut<'_, K, V> {
         ValuesMut::new(self.iter_mut())
+    }
+
+    /// Creates a consuming iterator visiting all the values in key ordinal order.
+    #[inline]
+    pub fn into_values(self) -> IntoValuesArray<K, V, S> {
+        IntoValuesArray::new(self.into_iter())
     }
 
     /// Remove all elements from the map.
@@ -163,12 +177,18 @@ impl<K: Ordinal, V, const S: usize> Default for OrdinalArrayMap<K, V, S> {
     }
 }
 
+impl<K: Ordinal, V, const S: usize> Extend<(K, V)> for OrdinalArrayMap<K, V, S> {
+    fn extend<T: IntoIterator<Item = (K, V)>>(&mut self, iter: T) {
+        for (key, value) in iter {
+            self.insert(key, value);
+        }
+    }
+}
+
 impl<K: Ordinal, V, const S: usize> FromIterator<(K, V)> for OrdinalArrayMap<K, V, S> {
     fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {
         let mut map = OrdinalArrayMap::new();
-        for (key, value) in iter {
-            map.insert(key, value);
-        }
+        map.extend(iter);
         map
     }
 }
@@ -204,6 +224,16 @@ impl<'a, K: Ordinal, V, const S: usize> IntoIterator for &'a OrdinalArrayMap<K, 
     #[inline]
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
+    }
+}
+
+impl<'a, K: Ordinal, V, const S: usize> IntoIterator for &'a mut OrdinalArrayMap<K, V, S> {
+    type Item = (K, &'a mut V);
+    type IntoIter = IterMut<'a, K, V>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
     }
 }
 

@@ -1,5 +1,16 @@
 # Unreleased
 
+# 0.1.15 - 2026-12-12
+
+- Fix `OrdinalMap::contains_key` returning `true` for absent keys
+- Fix `OrdinalSet64::all` overflow when `T::ORDINAL_SIZE == 64`
+- Enforce size assertions in `OrdinalTotalArrayMap::from_array` and
+  `OrdinalArraySet::default`
+- Add `into_keys` and `into_values` on sparse maps, and `OrdinalMap::retain`
+- Add `drain`, `OrdinalArraySet::iter`, and `IntoIterator` on sets
+- Implement `Extend` for all maps and sets, and `IntoIterator` for `&mut` maps
+- Implement `FusedIterator` and specialize iterator methods across iterators
+
 # 0.1.14 - 2026-12-12
 
 - `impl Ordinal` for `PhantomData`, `ControlFlow`, `Poll`, `Bound`, `Wrapping`,

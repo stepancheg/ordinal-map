@@ -1,5 +1,6 @@
 #![deny(rustdoc::broken_intra_doc_links)]
 #![deny(missing_docs)]
+#![deny(unreachable_pub)]
 // For cargo-rdme.
 #![allow(rustdoc::redundant_explicit_links)]
 
@@ -66,8 +67,10 @@
 extern crate quickcheck_macros;
 
 pub(crate) mod array_as_mut;
+pub(crate) mod array_builder;
 pub(crate) mod array_from_iter;
 mod atomic;
+pub(crate) mod iter_macros;
 pub mod map;
 mod ordinal;
 pub mod set;
@@ -78,4 +81,3 @@ pub use atomic::AtomicOrdinal;
 pub use ordinal::traits::Ordinal;
 pub use ordinal_map_derive::Ordinal;
 pub use values::OrdinalValues;
-pub(crate) mod array_builder;

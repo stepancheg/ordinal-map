@@ -2,6 +2,9 @@ use std::fmt;
 use std::fmt::Debug;
 use std::marker::PhantomData;
 
+use crate::set::iter::Drain;
+use crate::set::iter::IntoIterArray;
+use crate::set::iter::Iter;
 use crate::set::set_mut::OrdinalSetMut;
 use crate::set::set_ref::OrdinalSetRef;
 use crate::Ordinal;
@@ -43,9 +46,12 @@ impl<T: Ordinal, const S: usize> OrdinalArraySet<T, S> {
 
     /// Create a new empty set.
     #[inline]
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         const { Self::ASSERT };
-        OrdinalArraySet::default()
+        OrdinalArraySet {
+            words: [0; S],
+            _phantom: PhantomData,
+        }
     }
 
     #[inline]
@@ -71,14 +77,38 @@ impl<T: Ordinal, const S: usize> OrdinalArraySet<T, S> {
     pub fn insert(&mut self, ordinal: T) -> bool {
         self.as_mut().insert(ordinal)
     }
+
+    /// Iterate over the elements of the set.
+    #[inline]
+    pub fn iter(&self) -> Iter<'_, T> {
+        self.as_ref().iter()
+    }
+
+    /// Clear the set, returning all elements as an iterator.
+    #[inline]
+    pub fn drain(&mut self) -> Drain<'_, T> {
+        Drain::new(self.as_mut())
+    }
 }
 
-impl<T, const S: usize> Default for OrdinalArraySet<T, S> {
+/// Fails to compile if `S != ordinal_array_set_s::<T>()`:
+///
+/// ```compile_fail
+/// use ordinal_map::set::OrdinalArraySet;
+///
+/// let _set: OrdinalArraySet<u8, 1> = OrdinalArraySet::default();
+/// ```
+impl<T: Ordinal, const S: usize> Default for OrdinalArraySet<T, S> {
     #[inline]
     fn default() -> Self {
-        OrdinalArraySet {
-            words: [0; S],
-            _phantom: PhantomData,
+        OrdinalArraySet::new()
+    }
+}
+
+impl<T: Ordinal, const S: usize> Extend<T> for OrdinalArraySet<T, S> {
+    fn extend<I: IntoIterator<Item = T>>(&mut self, iter: I) {
+        for value in iter {
+            self.insert(value);
         }
     }
 }
@@ -86,9 +116,7 @@ impl<T, const S: usize> Default for OrdinalArraySet<T, S> {
 impl<T: Ordinal, const S: usize> FromIterator<T> for OrdinalArraySet<T, S> {
     fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
         let mut set = OrdinalArraySet::new();
-        for value in iter {
-            set.insert(value);
-        }
+        set.extend(iter);
         set
     }
 }
@@ -105,6 +133,27 @@ impl<T, const S: usize> Clone for OrdinalArraySet<T, S> {
 impl<T: Ordinal + Debug, const S: usize> Debug for OrdinalArraySet<T, S> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         Debug::fmt(&self.as_ref(), f)
+    }
+}
+
+impl<T: Ordinal, const S: usize> IntoIterator for OrdinalArraySet<T, S> {
+    type Item = T;
+    type IntoIter = IntoIterArray<T, S>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        const { OrdinalArraySet::<T, S>::ASSERT };
+        IntoIterArray::new(self)
+    }
+}
+
+impl<'a, T: Ordinal, const S: usize> IntoIterator for &'a OrdinalArraySet<T, S> {
+    type Item = T;
+    type IntoIter = Iter<'a, T>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
     }
 }
 
@@ -127,5 +176,14 @@ mod tests {
         for &value in &check {
             assert_eq!(control.contains(&value), set.contains(&value));
         }
+    }
+
+    #[test]
+    fn test_into_iter() {
+        let mut set: OrdinalArraySet<u8, { ordinal_array_set_s::<u8>() }> = OrdinalArraySet::new();
+        set.insert(3);
+        set.insert(70);
+        set.insert(200);
+        assert_eq!(vec![3, 70, 200], (&set).into_iter().collect::<Vec<_>>());
     }
 }

@@ -2,15 +2,17 @@ use std::fmt;
 use std::fmt::Debug;
 use std::marker::PhantomData;
 
-use crate::map::iter::ValuesMut;
 use crate::map::total;
 use crate::map::Drain;
 use crate::map::Entry;
 use crate::map::IntoIter;
+use crate::map::IntoKeys;
+use crate::map::IntoValues;
 use crate::map::Iter;
 use crate::map::IterMut;
 use crate::map::Keys;
 use crate::map::Values;
+use crate::map::ValuesMut;
 use crate::Ordinal;
 
 /// Map [`Ordinal`](crate::Ordinal) keys to values.
@@ -56,7 +58,7 @@ impl<K: Ordinal, V> OrdinalMap<K, V> {
     /// Returns `true` if the map contains the key.
     #[inline]
     pub fn contains_key(&self, key: &K) -> bool {
-        self.map.get(key.ordinal()).is_some()
+        self.get(key).is_some()
     }
 
     /// Returns the number of elements in the map. This is an `O(K::ORDINAL_SIZE)` operation.
@@ -119,6 +121,12 @@ impl<K: Ordinal, V> OrdinalMap<K, V> {
         Keys::new(self.iter())
     }
 
+    /// Creates a consuming iterator visiting all the keys in ordinal order.
+    #[inline]
+    pub fn into_keys(self) -> IntoKeys<K, V> {
+        IntoKeys::new(self.into_iter())
+    }
+
     /// Iterate over the values of the map.
     #[inline]
     pub fn values(&self) -> Values<'_, K, V> {
@@ -129,6 +137,12 @@ impl<K: Ordinal, V> OrdinalMap<K, V> {
     #[inline]
     pub fn values_mut(&mut self) -> ValuesMut<'_, K, V> {
         ValuesMut::new(self.iter_mut())
+    }
+
+    /// Creates a consuming iterator visiting all the values in key ordinal order.
+    #[inline]
+    pub fn into_values(self) -> IntoValues<K, V> {
+        IntoValues::new(self.into_iter())
     }
 
     /// Clears the map, returning all key-value pairs as an iterator.
@@ -142,6 +156,20 @@ impl<K: Ordinal, V> OrdinalMap<K, V> {
     pub fn clear(&mut self) {
         self.drain();
     }
+
+    /// Retain only the elements specified by the predicate.
+    pub fn retain<F>(&mut self, mut f: F)
+    where
+        F: FnMut(K, &mut V) -> bool,
+    {
+        for (key, value_opt) in total::IterMut::new(self.map.iter_mut()) {
+            if let Some(value) = value_opt {
+                if !f(key, value) {
+                    *value_opt = None;
+                }
+            }
+        }
+    }
 }
 
 impl<K: Ordinal, V> Default for OrdinalMap<K, V> {
@@ -151,12 +179,18 @@ impl<K: Ordinal, V> Default for OrdinalMap<K, V> {
     }
 }
 
+impl<K: Ordinal, V> Extend<(K, V)> for OrdinalMap<K, V> {
+    fn extend<T: IntoIterator<Item = (K, V)>>(&mut self, iter: T) {
+        for (k, v) in iter {
+            self.insert(k, v);
+        }
+    }
+}
+
 impl<K: Ordinal, V> FromIterator<(K, V)> for OrdinalMap<K, V> {
     fn from_iter<I: IntoIterator<Item = (K, V)>>(iter: I) -> Self {
         let mut map = OrdinalMap::new();
-        for (k, v) in iter {
-            map.insert(k, v);
-        }
+        map.extend(iter);
         map
     }
 }
@@ -196,9 +230,20 @@ impl<'a, K: Ordinal, V> IntoIterator for &'a OrdinalMap<K, V> {
     }
 }
 
+impl<'a, K: Ordinal, V> IntoIterator for &'a mut OrdinalMap<K, V> {
+    type Item = (K, &'a mut V);
+    type IntoIter = IterMut<'a, K, V>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter_mut()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
+    use std::collections::HashSet;
 
     use crate::map::OrdinalMap;
 
@@ -216,6 +261,41 @@ mod tests {
 
         for key in &check {
             assert_eq!(control.get(key), map.get(key));
+            assert_eq!(control.contains_key(key), map.contains_key(key));
         }
+    }
+
+    #[test]
+    fn test_contains_key() {
+        let mut map: OrdinalMap<u8, u32> = OrdinalMap::new();
+        assert!(!map.contains_key(&1));
+        assert!(!map.contains_key(&2));
+
+        map.insert(1, 10);
+        assert!(map.contains_key(&1));
+        assert!(!map.contains_key(&2));
+
+        map.remove(&1);
+        assert!(!map.contains_key(&1));
+        assert!(!map.contains_key(&2));
+    }
+
+    #[quickcheck]
+    fn qc_retain(values: Vec<(u8, u32)>, retain: Vec<u8>) -> bool {
+        let retain: HashSet<u8> = HashSet::from_iter(retain);
+
+        let mut map: OrdinalMap<u8, u32> = OrdinalMap::from_iter(values.clone());
+        let mut control: HashMap<u8, u32> = HashMap::from_iter(values);
+
+        map.retain(|key, v| {
+            *v = v.wrapping_add(1);
+            retain.contains(&key)
+        });
+        control.retain(|key, v| {
+            *v = v.wrapping_add(1);
+            retain.contains(key)
+        });
+
+        control == HashMap::from_iter(map)
     }
 }

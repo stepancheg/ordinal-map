@@ -1,6 +1,6 @@
 use crate::array_builder::ArrayBuilder;
 
-pub fn array_from_iter<T, I, const S: usize>(iter: I) -> [T; S]
+pub(crate) fn array_from_iter<T, I, const S: usize>(iter: I) -> [T; S]
 where
     I: IntoIterator<Item = T>,
 {
