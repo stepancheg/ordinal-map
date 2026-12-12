@@ -1,5 +1,10 @@
 # Unreleased
 
+# 0.1.13 - 2026-12-12
+
+- Add `AtomicOrdinal` methods (`into_inner`, `swap`, `compare_exchange_weak`,
+  `try_update`, `update`) and `impl From<T> for AtomicOrdinal<T>`
+
 # 0.1.12 - 2026-11-13
 
 - `#[allow(clippy::all)]` on generated tuple `Ordinal` impls
