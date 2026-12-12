@@ -3,10 +3,37 @@
 // For cargo-rdme.
 #![allow(rustdoc::redundant_explicit_links)]
 
-//! The library provides [`Ordinal`](crate::Ordinal) trait to map types to `usize` values,
-//! proc-macro to derive `Ordinal` trait for structs and enums,
-//! and [`map`](crate::map) and [`set`](crate::set) implementations
-//! that use these types as keys efficiently.
+//! The library provides the [`Ordinal`](crate::Ordinal) trait to map finite types
+//! to `usize` values in `0..T::ORDINAL_SIZE`, a proc-macro to derive `Ordinal` for
+//! structs and enums, and efficient collections and utilities built on top of it.
+//!
+//! # What is provided
+//!
+//! - [`Ordinal`](crate::Ordinal) trait and `#[derive(Ordinal)]` macro for structs
+//!   and enums, with built-in implementations for primitives (`bool`, `u8`, `i8`,
+//!   `u16`, `i16`, `u32`, `i32`, `char`), `NonZero*`, `Ordering`, `Infallible`,
+//!   `Option`, `Result`, `Box`, tuples, arrays, and `either::Either` (behind the
+//!   `either` feature).
+//! - [`OrdinalValues`](crate::OrdinalValues) (`Ordinal::all_values`): iterator over
+//!   all values of a type in ordinal order.
+//! - [`AtomicOrdinal`](crate::AtomicOrdinal): store any `Ordinal` value in an `AtomicUsize`.
+//!
+//! ## Maps ([`map`](crate::map))
+//!
+//! Constant-time lookup maps keyed by `Ordinal` types:
+//!
+//! - [`OrdinalMap`](crate::map::OrdinalMap): sparse, heap-allocated.
+//! - [`OrdinalArrayMap`](crate::map::OrdinalArrayMap): sparse, stack-allocated.
+//! - [`OrdinalTotalMap`](crate::map::total::OrdinalTotalMap): total (value for every key), heap-allocated.
+//! - [`OrdinalTotalArrayMap`](crate::map::total::OrdinalTotalArrayMap): total, stack-allocated.
+//!
+//! ## Sets ([`set`](crate::set))
+//!
+//! Constant-time bitsets for `Ordinal` types:
+//!
+//! - [`OrdinalSet`](crate::set::OrdinalSet): inline `u64` up to 64 values, heap-allocated for larger types.
+//! - [`OrdinalSet64`](crate::set::OrdinalSet64): stack-allocated `u64` bitset for types with at most 64 values.
+//! - [`OrdinalArraySet`](crate::set::OrdinalArraySet): stack-allocated `[u64; S]` bitset.
 //!
 //! # Example
 //!
