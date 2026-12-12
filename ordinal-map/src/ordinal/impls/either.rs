@@ -2,24 +2,26 @@
 
 use either::Either;
 
+use crate::ordinal::impls::either_helper::EitherHelper;
 use crate::Ordinal;
 
 impl<A: Ordinal, B: Ordinal> Ordinal for Either<A, B> {
-    const ORDINAL_SIZE: usize = Result::<A, B>::ORDINAL_SIZE;
+    const ORDINAL_SIZE: usize = EitherHelper::<A, B>::ORDINAL_SIZE;
 
+    #[inline]
     fn ordinal(&self) -> usize {
-        match self {
-            Either::Left(a) => a.ordinal(),
-            Either::Right(b) => A::ORDINAL_SIZE + b.ordinal(),
-        }
+        EitherHelper::<A, B>::ordinal(match self {
+            Either::Left(a) => EitherHelper::A(a),
+            Either::Right(b) => EitherHelper::B(b),
+        })
     }
 
+    #[inline]
     fn from_ordinal(ordinal: usize) -> Option<Self> {
-        if ordinal < A::ORDINAL_SIZE {
-            Some(Either::Left(A::from_ordinal(ordinal).unwrap()))
-        } else {
-            B::from_ordinal(ordinal - A::ORDINAL_SIZE).map(Either::Right)
-        }
+        EitherHelper::<A, B>::from_ordinal(ordinal).map(|e| match e {
+            EitherHelper::A(a) => Either::Left(a),
+            EitherHelper::B(b) => Either::Right(b),
+        })
     }
 }
 

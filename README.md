@@ -10,9 +10,10 @@ structs and enums, and efficient collections and utilities built on top of it.
 
 - `Ordinal` trait and `#[derive(Ordinal)]` macro for structs
   and enums, with built-in implementations for primitives (`bool`, `u8`, `i8`,
-  `u16`, `i16`, `u32`, `i32`, `char`), `NonZero*`, `Ordering`, `Infallible`,
-  `Option`, `Result`, `Box`, tuples, arrays, and `either::Either` (behind the
-  `either` feature).
+  `u16`, `i16`, `u32`, `i32`, `char`), `NonZero*`, `Wrapping`, `Saturating`,
+  `Ordering`, `Reverse`, `Infallible`, `PhantomData`, `Option`, `Result`,
+  `ControlFlow`, `Poll`, `Bound`, `Box`, tuples, arrays, and `either::Either`
+  (behind the `either` feature).
 - `OrdinalValues` (`Ordinal::all_values`): iterator over
   all values of a type in ordinal order.
 - `AtomicOrdinal`: store any `Ordinal` value in an `AtomicUsize`.

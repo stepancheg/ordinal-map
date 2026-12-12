@@ -240,8 +240,8 @@ mod tests {
     #[test]
     fn test_non_zero_i32() {
         test_ordinal_some::<i32>();
-        test_ordinal_value(NonZeroI32::new(-1));
-        test_ordinal_value(NonZeroI32::new(1));
+        test_ordinal_value(NonZeroI32::new(-1).unwrap());
+        test_ordinal_value(NonZeroI32::new(1).unwrap());
     }
 
     #[test]
@@ -255,8 +255,8 @@ mod tests {
     fn test_non_zero_i64() {
         if cfg!(target_pointer_width = "64") {
             test_ordinal_some::<NonZeroI64>();
-            test_ordinal_value(NonZeroI64::new(-1));
-            test_ordinal_value(NonZeroI64::new(1));
+            test_ordinal_value(NonZeroI64::new(-1).unwrap());
+            test_ordinal_value(NonZeroI64::new(1).unwrap());
         }
     }
 
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn test_non_zero_isize() {
         test_ordinal_some::<NonZeroIsize>();
-        test_ordinal_value(NonZeroIsize::new(-1));
-        test_ordinal_value(NonZeroIsize::new(1));
+        test_ordinal_value(NonZeroIsize::new(-1).unwrap());
+        test_ordinal_value(NonZeroIsize::new(1).unwrap());
     }
 }

@@ -1,5 +1,10 @@
 # Unreleased
 
+# 0.1.14 - 2026-12-12
+
+- `impl Ordinal` for `PhantomData`, `ControlFlow`, `Poll`, `Bound`, `Wrapping`,
+  `Saturating`, and `Reverse`
+
 # 0.1.13 - 2026-12-12
 
 - Add `AtomicOrdinal` methods (`into_inner`, `swap`, `compare_exchange_weak`,

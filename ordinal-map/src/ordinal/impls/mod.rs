@@ -2,6 +2,7 @@ mod array;
 mod boxed;
 mod char;
 mod either;
+mod either_helper;
 mod non_zero;
 mod ordering;
 mod primitive;

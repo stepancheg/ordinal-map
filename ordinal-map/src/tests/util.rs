@@ -24,6 +24,23 @@ pub(crate) fn test_ordinal_some<T: Ordinal + Eq + Debug>() {
     }
 }
 
+pub(crate) fn test_ordinal_no_ord<T: Ordinal + Eq + Debug>(expected: impl IntoIterator<Item = T>) {
+    let expected = Vec::from_iter(expected);
+
+    assert_eq!(expected.len(), T::ORDINAL_SIZE);
+    assert_eq!(expected, T::all_values().collect::<Vec<_>>());
+
+    for (i, exp) in expected.iter().enumerate() {
+        let t = T::from_ordinal(i).unwrap();
+        assert_eq!(&t, exp);
+        assert_eq!(i, t.ordinal());
+    }
+
+    assert_eq!(None, T::from_ordinal(T::ORDINAL_SIZE));
+
+    test_ordinal_some::<T>();
+}
+
 pub(crate) fn test_ordinal<T: Ordinal + Ord + Eq + Debug>(expected: impl IntoIterator<Item = T>) {
     let expected = Vec::from_iter(expected);
 
@@ -32,18 +49,7 @@ pub(crate) fn test_ordinal<T: Ordinal + Ord + Eq + Debug>(expected: impl IntoIte
         assert!(a < b);
     }
 
-    assert_eq!(expected.len(), T::ORDINAL_SIZE);
-    assert_eq!(expected, T::all_values().collect::<Vec<_>>());
-
-    for i in 0..T::ORDINAL_SIZE {
-        let t = T::from_ordinal(i).unwrap();
-        assert_eq!(t, expected[i]);
-        assert_eq!(i, t.ordinal());
-    }
-
-    assert_eq!(None, T::from_ordinal(T::ORDINAL_SIZE));
-
-    test_ordinal_some::<T>();
+    test_ordinal_no_ord(expected);
 }
 
 #[derive(Ordinal, Eq, PartialEq, Hash, Copy, Clone, Debug, Ord, PartialOrd)]
